@@ -160,7 +160,7 @@ function HeroSection() {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* Left */}
-          <div className="animate-fade-up">
+          <div className="animate-fade-up ml-8">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-50 border border-primary-100 text-primary-600 text-sm font-medium mb-6">
               <Heart className="w-3.5 h-3.5" />
               MediCore — Hospital Management System
@@ -192,10 +192,19 @@ function HeroSection() {
                 </div>
               ))}
             </div>
+            <div className="mt-8 p-4 rounded-xl bg-violet-50 border border-violet-100 max-w-xl">
+              <p className="text-sm text-slate-700">
+                Are you a hospital administrator?{' '}
+                <button onClick={() => navigate('/request-hospital')}
+                  className="text-violet-600 font-semibold hover:underline">
+                  Request to join MediCore →
+                </button>
+              </p>
+            </div>
           </div>
 
           {/* Right – floating dashboard card mockup */}
-          <div className="hidden lg:flex items-center justify-center animate-float">
+          <div className="hidden lg:flex items-center justify-center animate-float mb-10">
             <div className="relative w-full max-w-md">
               {/* Main card */}
               <div className="bg-white rounded-3xl shadow-2xl border border-border p-6 relative z-10">
@@ -521,9 +530,20 @@ function CTASection() {
 }
 
 function Footer() {
+  const navigate = useNavigate()
   return (
     <footer className="bg-slate-900 text-slate-400 py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 p-5 rounded-2xl bg-slate-800/60 border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <p className="font-semibold text-white text-sm">For Hospitals</p>
+            <p className="text-sm mt-1">Want to bring your hospital onto MediCore? Submit a request.</p>
+          </div>
+          <button onClick={() => navigate('/request-hospital')}
+            className="px-5 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold rounded-lg transition-all whitespace-nowrap">
+            Request to Join →
+          </button>
+        </div>
         <div className="grid md:grid-cols-4 gap-8 mb-10">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 mb-4">

@@ -9,8 +9,10 @@ namespace HMSApi.Models
         private string specialty = string.Empty;
         private string availableTimings = string.Empty;
         private decimal consultationFee;
+        private int hospitalId;
 
         public void setDocId(int id) { doctorId = id; }
+        public void setHospitalId(int id) { hospitalId = id; }
         public void setName(string n) { name = n; }
         public void setEmail(string e) { email = e; }
         public void setPassword(string p) { password = p; }
@@ -25,5 +27,6 @@ namespace HMSApi.Models
         public string getSpecialty() => specialty;
         public string getAvailability() => availableTimings;
         public decimal getConsultationFee() => consultationFee;
+        public int getHospitalId() => hospitalId;
     }
 }

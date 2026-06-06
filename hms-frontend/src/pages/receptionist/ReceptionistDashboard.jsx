@@ -8,6 +8,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import { formatDateTime } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { sessionHospitalParams } from '../../lib/adminHospital.js'
 
 export default function ReceptionistDashboard() {
   const { user } = useAuth()
@@ -17,7 +18,7 @@ export default function ReceptionistDashboard() {
   const [updatedIds, setUpdatedIds] = useState(new Set())
 
   useEffect(() => {
-    api.get('/api/receptionist/appointments')
+    api.get('/api/receptionist/appointments', { params: sessionHospitalParams() })
       .then(({ data }) => setAppts(data))
       .catch(() => {})
       .finally(() => setLoading(false))

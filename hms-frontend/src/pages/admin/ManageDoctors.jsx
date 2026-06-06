@@ -5,8 +5,11 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import api from '../../services/api.js'
+import { adminHospitalParams, adminHospitalId } from '../../lib/adminHospital.js'
+import { useAuth } from '../../hooks/useAuth.js'
 
 export default function ManageDoctors() {
+  const { user } = useAuth()
   const [doctors, setDoctors]   = useState([])
   const [filtered, setFiltered] = useState([])
   const [loading, setLoading]   = useState(true)
@@ -26,7 +29,7 @@ export default function ManageDoctors() {
   async function fetchDoctors() {
     setLoading(true)
     try {
-      const { data } = await api.get('/api/admin/doctors')
+      const { data } = await api.get('/api/admin/doctors', { params: adminHospitalParams() })
       setDoctors(data)
       setFiltered(data)
     } catch { message.error('Failed to load doctors') }
@@ -36,7 +39,9 @@ export default function ManageDoctors() {
   async function handleAdd(values) {
     setSubmitting(true)
     try {
-      await api.post('/api/admin/doctor', values)
+      const hospitalId = adminHospitalId()
+      if (!hospitalId) { message.error('Hospital not found. Please log in again.'); return }
+      await api.post('/api/admin/doctor', { ...values, hospitalId })
       message.success('Doctor added successfully')
       form.resetFields()
       setOpen(false)

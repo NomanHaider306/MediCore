@@ -323,6 +323,10 @@ export default function Login() {
           <p className="text-center text-xs text-slate-400 mt-4">
             <Link to="/" className="hover:text-primary-500 transition-colors">← Back to Home</Link>
           </p>
+          <p className="text-center text-xs text-slate-400 mt-2">
+            Platform Admin?{' '}
+            <Link to="/superadmin/login" className="hover:text-violet-500 transition-colors">Sign in here →</Link>
+          </p>
         </div>
       </div>
 

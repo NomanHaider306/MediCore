@@ -1,6 +1,6 @@
 -- ============================================================
--- HMS Database Schema
--- Run this against your MySQL server: mysql -u root -p hms < schema.sql
+-- SuperAdmin / Multi-tenant tables — see superadmin_migration.sql
+-- Run: mysql -u root -p hms < superadmin_migration.sql
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS hms;

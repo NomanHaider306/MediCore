@@ -5,6 +5,8 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Avatar from '../../components/ui/Avatar.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import api from '../../services/api.js'
+import { adminHospitalParams, adminHospitalId } from '../../lib/adminHospital.js'
+import { useAuth } from '../../hooks/useAuth.js'
 
 const { TabPane } = Tabs
 
@@ -56,6 +58,7 @@ function StaffTable({ data, loading, onDelete, roleLabel }) {
 }
 
 export default function ManageStaff() {
+  const { user } = useAuth()
   const [pharmacists,   setPharmacists]   = useState([])
   const [receptionists, setReceptionists] = useState([])
   const [loading, setLoading]             = useState(true)
@@ -69,9 +72,10 @@ export default function ManageStaff() {
   async function fetchAll() {
     setLoading(true)
     try {
+      const params = adminHospitalParams()
       const [pRes, rRes] = await Promise.allSettled([
-        api.get('/api/admin/pharmacists'),
-        api.get('/api/admin/receptionists'),
+        api.get('/api/admin/pharmacists', { params }),
+        api.get('/api/admin/receptionists', { params }),
       ])
       if (pRes.status === 'fulfilled') setPharmacists(pRes.value.data)
       if (rRes.status === 'fulfilled') setReceptionists(rRes.value.data)
@@ -82,7 +86,9 @@ export default function ManageStaff() {
     setSubmitting(true)
     try {
       const endpoint = addRole === 'pharmacist' ? '/api/admin/pharmacist' : '/api/admin/receptionist'
-      await api.post(endpoint, values)
+      const hospitalId = adminHospitalId()
+      if (!hospitalId) { message.error('Hospital not found. Please log in again.'); return }
+      await api.post(endpoint, { ...values, hospitalId })
       message.success('Staff member added')
       form.resetFields()
       setOpen(false)

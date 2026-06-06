@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import { formatDate, formatCurrency } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { sessionHospitalParams } from '../../lib/adminHospital.js'
 
 export default function PharmacistDashboard() {
   const { user } = useAuth()
@@ -14,7 +15,7 @@ export default function PharmacistDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    api.get('/api/pharmacist/inventory')
+    api.get('/api/pharmacist/inventory', { params: sessionHospitalParams() })
       .then(({ data }) => setMeds(data))
       .catch(() => {})
       .finally(() => setLoading(false))

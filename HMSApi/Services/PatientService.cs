@@ -18,12 +18,13 @@ namespace HMSApi.Services
         {
             using var con = db.GetConnection();
             con.Open();
-            string q = "INSERT INTO Patients(Name,Email,Password,Phone) VALUES(@n,@e,@p,@ph)";
+            string q = "INSERT INTO Patients(Name,Email,Password,Phone,HospitalId) VALUES(@n,@e,@p,@ph,@hid)";
             var cmd = new MySqlCommand(q, con);
             cmd.Parameters.AddWithValue("@n", patient.getName());
             cmd.Parameters.AddWithValue("@e", patient.getEmail());
             cmd.Parameters.AddWithValue("@p", patient.getPassword());
             cmd.Parameters.AddWithValue("@ph", patient.getPhone());
+            cmd.Parameters.AddWithValue("@hid", patient.getHospitalId() > 0 ? (object)patient.getHospitalId() : DBNull.Value);
             return cmd.ExecuteNonQuery() > 0;
         }
 
@@ -43,6 +44,8 @@ namespace HMSApi.Services
                 p.setName(r.GetString("Name"));
                 p.setEmail(r.GetString("Email"));
                 p.setPhone(r.IsDBNull(r.GetOrdinal("Phone")) ? "" : r.GetString("Phone"));
+                var hid = HospitalScope.ReadHospitalId(r);
+                if (hid.HasValue) p.setHospitalId(hid.Value);
                 return p;
             }
             return null;
@@ -52,11 +55,20 @@ namespace HMSApi.Services
         {
             using var con = db.GetConnection();
             con.Open();
-            string q = @"INSERT INTO Appointments(DoctorId,PatientId,PatientName,Date,Status,Notes,Fee)
-                         VALUES(@did,@pid,@pn,@dt,@st,@no,@fe)";
+
+            int hospitalId = appointment.getHospitalId();
+            if (hospitalId <= 0)
+            {
+                var hid = HospitalScope.GetDoctorHospitalId(con, appointment.getDoctorId());
+                if (!hid.HasValue) return false;
+                hospitalId = hid.Value;
+                appointment.setHospitalId(hospitalId);
+            }
+
+            string q = @"INSERT INTO Appointments(DoctorId,PatientId,PatientName,Date,Status,Notes,Fee,HospitalId)
+                         VALUES(@did,@pid,@pn,@dt,@st,@no,@fe,@hid)";
             var cmd = new MySqlCommand(q, con);
             cmd.Parameters.AddWithValue("@did", appointment.getDoctorId());
-            // PatientId is nullable — pass DBNull when ID is 0 (walk-in / receptionist booking)
             int pid = appointment.getPatientId();
             cmd.Parameters.AddWithValue("@pid", pid > 0 ? (object)pid : DBNull.Value);
             cmd.Parameters.AddWithValue("@pn", appointment.getPatientName());
@@ -64,13 +76,16 @@ namespace HMSApi.Services
             cmd.Parameters.AddWithValue("@st", "Pending");
             cmd.Parameters.AddWithValue("@no", appointment.getNotes());
             cmd.Parameters.AddWithValue("@fe", appointment.getFee());
+            cmd.Parameters.AddWithValue("@hid", hospitalId);
 
             var result = cmd.ExecuteNonQuery() > 0;
 
             if (result)
             {
                 int newId = (int)cmd.LastInsertedId;
-                InsertRevenue(con, newId, appointment.getFee());
+                InsertRevenue(con, newId, appointment.getFee(), hospitalId);
+                if (pid > 0)
+                    UpdatePatientHospital(con, pid, hospitalId);
 
                 var details = GetAppointmentEmailDetails(con, appointment.getDoctorId(), appointment.getPatientId());
                 if (details != null)
@@ -117,13 +132,23 @@ namespace HMSApi.Services
             return (patientEmail, reader.GetString("Name"), reader.GetString("Specialty"));
         }
 
-        private void InsertRevenue(MySqlConnection con, int appointmentId, decimal amount)
+        private void InsertRevenue(MySqlConnection con, int appointmentId, decimal amount, int hospitalId)
         {
-            string q = "INSERT INTO Revenue(AppointmentId,Amount,Date) VALUES(@aid,@am,@dt)";
+            string q = "INSERT INTO Revenue(AppointmentId,Amount,Date,HospitalId) VALUES(@aid,@am,@dt,@hid)";
             var cmd = new MySqlCommand(q, con);
             cmd.Parameters.AddWithValue("@aid", appointmentId);
             cmd.Parameters.AddWithValue("@am", amount);
             cmd.Parameters.AddWithValue("@dt", DateTime.Today);
+            cmd.Parameters.AddWithValue("@hid", hospitalId);
+            cmd.ExecuteNonQuery();
+        }
+
+        private static void UpdatePatientHospital(MySqlConnection con, int patientId, int hospitalId)
+        {
+            var cmd = new MySqlCommand(
+                "UPDATE Patients SET HospitalId=@hid WHERE PatientId=@pid AND HospitalId IS NULL", con);
+            cmd.Parameters.AddWithValue("@hid", hospitalId);
+            cmd.Parameters.AddWithValue("@pid", patientId);
             cmd.ExecuteNonQuery();
         }
 

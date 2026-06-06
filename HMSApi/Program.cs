@@ -27,6 +27,7 @@ builder.Services.AddCors(options =>
 
 // Register services for dependency injection
 builder.Services.AddSingleton<EmailService>();
+builder.Services.AddSingleton<SendGridEmailService>();
 builder.Services.AddHostedService<ReminderBackgroundService>();
 builder.Services.AddScoped<DoctorService>();
 builder.Services.AddScoped<PatientService>();
@@ -34,6 +35,7 @@ builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<PharmacistService>();
 builder.Services.AddScoped<ReceptionistService>();
 builder.Services.AddScoped<MedicineService>();
+builder.Services.AddScoped<SuperAdminService>();
 
 var app = builder.Build();
 

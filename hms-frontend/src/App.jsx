@@ -37,6 +37,19 @@ import ReceptionistDashboard from './pages/receptionist/ReceptionistDashboard.js
 import ManageAppointments    from './pages/receptionist/ManageAppointments.jsx'
 import PatientHistory        from './pages/receptionist/PatientHistory.jsx'
 
+// SuperAdmin
+import SuperAdminLogin       from './pages/superadmin/SuperAdminLogin.jsx'
+import SuperAdminLayout      from './components/layout/SuperAdminLayout.jsx'
+import SuperAdminDashboard   from './pages/superadmin/SuperAdminDashboard.jsx'
+import HospitalsManager      from './pages/superadmin/HospitalsManager.jsx'
+import HospitalDetail        from './pages/superadmin/HospitalDetail.jsx'
+import RequestsManager       from './pages/superadmin/RequestsManager.jsx'
+import CreateHospitalForm    from './pages/superadmin/CreateHospitalForm.jsx'
+import SuperAdminProfile     from './pages/superadmin/SuperAdminProfile.jsx'
+
+// Public
+import HospitalRequestForm   from './pages/public/HospitalRequestForm.jsx'
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -46,6 +59,22 @@ export default function App() {
         <Route path="/login"          element={<Login />} />
         <Route path="/login/:role"    element={<Login />} />
         <Route path="/patient/signup" element={<PatientSignup />} />
+        <Route path="/request-hospital" element={<HospitalRequestForm />} />
+
+        {/* SuperAdmin — public login */}
+        <Route path="/superadmin/login" element={<SuperAdminLogin />} />
+
+        {/* SuperAdmin — protected */}
+        <Route path="/superadmin" element={<ProtectedRoute role="superadmin" />}>
+          <Route element={<SuperAdminLayout />}>
+            <Route index                element={<SuperAdminDashboard />} />
+            <Route path="hospitals"     element={<HospitalsManager />} />
+            <Route path="hospitals/:id"  element={<HospitalDetail />} />
+            <Route path="requests"      element={<RequestsManager />} />
+            <Route path="create-hospital" element={<CreateHospitalForm />} />
+            <Route path="profile"       element={<SuperAdminProfile />} />
+          </Route>
+        </Route>
 
         {/* Patient – DashboardLayout wraps all protected pages */}
         <Route path="/patient" element={<ProtectedRoute role="patient" />}>

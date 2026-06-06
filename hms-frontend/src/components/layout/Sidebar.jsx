@@ -6,6 +6,7 @@ import {
   Settings, User, ChevronRight, AlertTriangle,
 } from 'lucide-react'
 import api from '../../services/api.js'
+import { sessionHospitalParams } from '../../lib/adminHospital.js'
 import { cn } from '../../lib/utils.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import Avatar from '../ui/Avatar.jsx'
@@ -56,7 +57,7 @@ export default function Sidebar({ role }) {
 
   useEffect(() => {
     if (role !== 'pharmacist') return
-    api.get('/api/pharmacist/expiry-count')
+    api.get('/api/pharmacist/expiry-count', { params: sessionHospitalParams() })
       .then(({ data }) => setExpiryCount(data.count ?? 0))
       .catch(() => {})
   }, [role])
@@ -69,9 +70,15 @@ export default function Sidebar({ role }) {
           <Heart className="w-5 h-5 text-white" />
         </div>
         {!collapsed && (
-          <div>
+          <div className="min-w-0">
             <span className="font-bold text-slate-900 text-base">MediCore</span>
-            <p className="text-[10px] text-slate-400 -mt-0.5 font-medium uppercase tracking-wider">HMS</p>
+            {role === 'admin' && user?.hospitalName ? (
+              <p className="text-[10px] text-sky-600 -mt-0.5 font-medium truncate" title={user.hospitalName}>
+                {user.hospitalName}
+              </p>
+            ) : (
+              <p className="text-[10px] text-slate-400 -mt-0.5 font-medium uppercase tracking-wider">HMS</p>
+            )}
           </div>
         )}
       </div>

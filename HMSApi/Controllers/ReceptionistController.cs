@@ -21,12 +21,14 @@ namespace HMSApi.Controllers
         public IActionResult Login([FromBody] RecLoginRequest req)
         {
             var rec = _service.Login(req.Email, req.Password);
-            if (rec == null) return Unauthorized(new { message = "Invalid credentials" });
+            if (rec == null) return Unauthorized(new { message = "Invalid credentials or no hospital assigned." });
             return Ok(new
             {
                 receptionistId = rec.getReceptionistId(),
                 name           = rec.getName(),
-                email          = rec.getEmail()
+                email          = rec.getEmail(),
+                hospitalId     = rec.getHospitalId(),
+                hospitalName   = rec.getHospitalName()
             });
         }
 
@@ -34,11 +36,14 @@ namespace HMSApi.Controllers
         [HttpPost("patient")]
         public IActionResult CreatePatient([FromBody] CreatePatientRequest req)
         {
+            if (req.HospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
             var p = new Patient();
             p.setName(req.Name);
             p.setEmail(req.Email);
             p.setPassword(req.Password);
             p.setPhone(req.Phone);
+            p.setHospitalId(req.HospitalId);
             bool ok = _service.CreatePatientAccount(p);
             return ok ? Ok(new { message = "Patient account created" }) : BadRequest(new { message = "Failed. Email may exist." });
         }
@@ -49,6 +54,8 @@ namespace HMSApi.Controllers
         {
             var doctor = _doctorService.GetById(req.DoctorId);
             if (doctor == null) return BadRequest(new { message = "Doctor not found" });
+            if (req.HospitalId > 0 && doctor.getHospitalId() != req.HospitalId)
+                return BadRequest(new { message = "Doctor does not belong to this hospital" });
 
             var a = new Appointment();
             a.setDoctorId(req.DoctorId);
@@ -57,14 +64,18 @@ namespace HMSApi.Controllers
             a.setDate(req.Date);
             a.setNotes(req.Notes ?? "");
             a.setFee(doctor.getConsultationFee());
+            if (req.HospitalId > 0) a.setHospitalId(req.HospitalId);
             bool ok = _service.AddAppointment(a);
             return ok ? Ok(new { message = "Appointment added" }) : BadRequest(new { message = "Failed" });
         }
 
-        // GET /api/receptionist/doctors
+        // GET /api/receptionist/doctors?hospitalId=
         [HttpGet("doctors")]
-        public IActionResult GetDoctors() =>
-            Ok(_doctorService.GetAll().Select(d => new
+        public IActionResult GetDoctors([FromQuery] int hospitalId)
+        {
+            if (hospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
+            return Ok(_doctorService.GetByHospital(hospitalId).Select(d => new
             {
                 doctorId        = d.getDocId(),
                 name            = d.getName(),
@@ -72,6 +83,7 @@ namespace HMSApi.Controllers
                 timings         = d.getAvailability(),
                 consultationFee = d.getConsultationFee()
             }));
+        }
 
         // PUT /api/receptionist/cancel/{appointmentId}
         [HttpPut("cancel/{appointmentId}")]
@@ -89,11 +101,13 @@ namespace HMSApi.Controllers
             return ok ? Ok(new { message = "Status updated" }) : NotFound(new { message = "Appointment not found" });
         }
 
-        // GET /api/receptionist/appointments
+        // GET /api/receptionist/appointments?hospitalId=
         [HttpGet("appointments")]
-        public IActionResult GetAllAppointments()
+        public IActionResult GetAllAppointments([FromQuery] int hospitalId)
         {
-            var list = _service.GetAllAppointments();
+            if (hospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
+            var list = _service.GetAppointmentsByHospital(hospitalId);
             return Ok(list.Select(a => new
             {
                 appointmentId = a.getAppointmentId(),
@@ -107,11 +121,13 @@ namespace HMSApi.Controllers
             }));
         }
 
-        // GET /api/receptionist/history/{patientId}
+        // GET /api/receptionist/history/{patientId}?hospitalId=
         [HttpGet("history/{patientId}")]
-        public IActionResult GetHistory(int patientId)
+        public IActionResult GetHistory(int patientId, [FromQuery] int hospitalId)
         {
-            var list = _service.GetPatientHistory(patientId);
+            if (hospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
+            var list = _service.GetPatientHistory(patientId, hospitalId);
             return Ok(list.Select(h => new
             {
                 historyId    = h.getHistoryId(),
@@ -123,11 +139,13 @@ namespace HMSApi.Controllers
             }));
         }
 
-        // GET /api/receptionist/history  — all patient history records
+        // GET /api/receptionist/history?hospitalId=
         [HttpGet("history")]
-        public IActionResult GetAllHistory()
+        public IActionResult GetAllHistory([FromQuery] int hospitalId)
         {
-            var list = _service.GetAllPatientHistory();
+            if (hospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
+            var list = _service.GetAllPatientHistory(hospitalId);
             return Ok(list.Select(h => new
             {
                 historyId    = h.getHistoryId(),
@@ -143,20 +161,23 @@ namespace HMSApi.Controllers
         [HttpPost("history")]
         public IActionResult AddHistory([FromBody] AddHistoryRequest req)
         {
+            if (req.HospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
             var h = new PatientHistory();
             h.setPatientId(req.PatientId);
             h.setDoctorId(req.DoctorId);
             h.setDate(req.Date);
             h.setDiagnosis(req.Diagnosis);
             h.setPrescription(req.Prescription);
+            h.setHospitalId(req.HospitalId);
             bool ok = _service.AddPatientHistory(h);
             return ok ? Ok(new { message = "History added" }) : BadRequest(new { message = "Failed" });
         }
     }
 
     public record RecLoginRequest(string Email, string Password);
-    public record CreatePatientRequest(string Name, string Email, string Password, string Phone);
-    public record RecAppointmentRequest(int DoctorId, int PatientId, string PatientName, DateTime Date, string? Notes);
-    public record AddHistoryRequest(int PatientId, int DoctorId, DateTime Date, string Diagnosis, string Prescription);
+    public record CreatePatientRequest(string Name, string Email, string Password, string Phone, int HospitalId);
+    public record RecAppointmentRequest(int DoctorId, int PatientId, string PatientName, DateTime Date, string? Notes, int HospitalId);
+    public record AddHistoryRequest(int PatientId, int DoctorId, DateTime Date, string Diagnosis, string Prescription, int HospitalId);
     public record RecStatusRequest(string Status);
 }

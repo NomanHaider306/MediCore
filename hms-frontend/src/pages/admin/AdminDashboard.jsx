@@ -11,6 +11,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Badge from '../../components/ui/Badge.jsx'
 import { formatCurrency, formatDate } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { adminHospitalParams } from '../../lib/adminHospital.js'
 
 const revenueData = [
   { month: 'Jan', revenue: 18400, appointments: 210 },
@@ -52,33 +53,39 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     async function load() {
+      const params = adminHospitalParams()
+      if (!params.hospitalId) { setLoading(false); return }
       try {
-        const [docRes, apptRes, revRes] = await Promise.allSettled([
-          api.get('/api/admin/doctors'),
-          api.get('/api/receptionist/appointments'),
-          api.get('/api/admin/revenue'),
+        const [docRes, apptRes, revRes, staffRes] = await Promise.allSettled([
+          api.get('/api/admin/doctors', { params }),
+          api.get('/api/admin/appointments', { params }),
+          api.get('/api/admin/revenue', { params }),
+          api.get('/api/admin/staff-count', { params }),
         ])
         const doctors = docRes.status === 'fulfilled' ? docRes.value.data : []
         const appts   = apptRes.status === 'fulfilled' ? apptRes.value.data : []
         const revenue = revRes.status === 'fulfilled' ? revRes.value.data : []
+        const staff   = staffRes.status === 'fulfilled' ? staffRes.value.data?.count ?? 0 : 0
         setStats({
           doctors: doctors.length,
           appointments: appts.length,
           revenue: revenue.reduce((s, r) => s + (r.amount ?? 0), 0),
-          staff: 0,
+          staff,
         })
         setRecentAppts(appts.slice(0, 5))
       } catch { /* use defaults */ }
       finally { setLoading(false) }
     }
     load()
-  }, [])
+  }, [user?.hospitalId])
 
   return (
     <div>
       <PageHeader
         title={`Good ${new Date().getHours() < 12 ? 'morning' : 'afternoon'}, ${user?.name ?? 'Admin'} 👋`}
-        subtitle="Here's what's happening across MediCore today."
+        subtitle={user?.hospitalName
+          ? `Managing ${user.hospitalName} — hospital-scoped dashboard`
+          : "Here's what's happening at your hospital today."}
       />
 
       {/* Stats */}

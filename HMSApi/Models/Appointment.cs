@@ -10,8 +10,10 @@ namespace HMSApi.Models
         private string status = "Pending";
         private string notes = string.Empty;
         private decimal fee;
+        private int hospitalId;
 
         public void setAppointmentId(int id) { appointmentId = id; }
+        public void setHospitalId(int id) { hospitalId = id; }
         public void setDoctorId(int id) { doctorId = id; }
         public void setPatientId(int id) { patientId = id; }
         public void setPatientName(string n) { patientName = n; }
@@ -28,5 +30,6 @@ namespace HMSApi.Models
         public string getStatus() => status;
         public string getNotes() => notes;
         public decimal getFee() => fee;
+        public int getHospitalId() => hospitalId;
     }
 }

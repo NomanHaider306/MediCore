@@ -6,6 +6,7 @@ import Badge from '../../components/ui/Badge.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { formatDate, formatCurrency } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { getSessionHospitalId, sessionHospitalParams } from '../../lib/adminHospital.js'
 import dayjs from 'dayjs'
 
 export default function MedicineInventory() {
@@ -27,7 +28,7 @@ export default function MedicineInventory() {
   async function fetchMeds() {
     setLoading(true)
     try {
-      const { data } = await api.get('/api/pharmacist/inventory')
+      const { data } = await api.get('/api/pharmacist/inventory', { params: sessionHospitalParams() })
       setMeds(data); setFiltered(data)
     } finally { setLoading(false) }
   }
@@ -49,7 +50,9 @@ export default function MedicineInventory() {
 
   async function handleSave(values) {
     setSubmitting(true)
-    const payload = { ...values, expiryDate: values.expiryDate?.format('YYYY-MM-DD') }
+    const hospitalId = getSessionHospitalId()
+    if (!hospitalId) { message.error('Hospital not found. Please log in again.'); return }
+    const payload = { ...values, expiryDate: values.expiryDate?.format('YYYY-MM-DD'), hospitalId }
     try {
       if (editing) {
         await api.put(`/api/pharmacist/medicine/${editing.medicineId}`, payload)
@@ -69,7 +72,7 @@ export default function MedicineInventory() {
 
   async function handleDelete(id) {
     try {
-      await api.delete(`/api/pharmacist/medicine/${id}`)
+      await api.delete(`/api/pharmacist/medicine/${id}`, { params: sessionHospitalParams() })
       message.success('Medicine removed')
       fetchMeds()
     } catch { message.error('Failed to remove') }

@@ -7,8 +7,10 @@ namespace HMSApi.Models
         private string email = string.Empty;
         private string password = string.Empty;
         private string phone = string.Empty;
+        private int hospitalId;
 
         public void setPatientId(int id) { patientId = id; }
+        public void setHospitalId(int id) { hospitalId = id; }
         public void setName(string n) { name = n; }
         public void setEmail(string e) { email = e; }
         public void setPassword(string p) { password = p; }
@@ -19,5 +21,6 @@ namespace HMSApi.Models
         public string getEmail() => email;
         public string getPassword() => password;
         public string getPhone() => phone;
+        public int getHospitalId() => hospitalId;
     }
 }

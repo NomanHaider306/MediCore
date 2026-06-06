@@ -26,6 +26,8 @@ namespace HMSApi.Controllers
             patient.setEmail(req.Email);
             patient.setPassword(req.Password);
             patient.setPhone(req.Phone);
+            if (req.HospitalId.HasValue && req.HospitalId.Value > 0)
+                patient.setHospitalId(req.HospitalId.Value);
 
             bool success = _patientService.SignUp(patient);
             if (!success) return BadRequest(new { message = "Sign up failed. Email may already exist." });
@@ -40,10 +42,11 @@ namespace HMSApi.Controllers
             if (patient == null) return Unauthorized(new { message = "Invalid credentials" });
             return Ok(new
             {
-                patientId = patient.getPatientId(),
-                name      = patient.getName(),
-                email     = patient.getEmail(),
-                phone     = patient.getPhone()
+                patientId  = patient.getPatientId(),
+                name       = patient.getName(),
+                email      = patient.getEmail(),
+                phone      = patient.getPhone(),
+                hospitalId = patient.getHospitalId() > 0 ? (int?)patient.getHospitalId() : null
             });
         }
 
@@ -54,6 +57,8 @@ namespace HMSApi.Controllers
             // Auto-fetch the doctor's consultation fee — patients don't set their own fee
             var doctor = _doctorService.GetById(req.DoctorId);
             if (doctor == null) return BadRequest(new { message = "Doctor not found" });
+            if (doctor.getHospitalId() <= 0)
+                return BadRequest(new { message = "Doctor is not assigned to a hospital" });
 
             var appointment = new Appointment();
             appointment.setDoctorId(req.DoctorId);
@@ -94,18 +99,21 @@ namespace HMSApi.Controllers
             }));
         }
 
-        // GET /api/patient/doctors
+        // GET /api/patient/doctors?hospitalId=
         [HttpGet("doctors")]
-        public IActionResult GetDoctors()
+        public IActionResult GetDoctors([FromQuery] int hospitalId)
         {
-            var list = _doctorService.GetAll();
+            if (hospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
+            var list = _doctorService.GetByHospital(hospitalId);
             return Ok(list.Select(d => new
             {
                 doctorId        = d.getDocId(),
                 name            = d.getName(),
                 specialty       = d.getSpecialty(),
                 timings         = d.getAvailability(),
-                consultationFee = d.getConsultationFee()
+                consultationFee = d.getConsultationFee(),
+                hospitalId      = d.getHospitalId()
             }));
         }
 
@@ -138,7 +146,7 @@ namespace HMSApi.Controllers
         }
     }
 
-    public record PatientSignUpRequest(string Name, string Email, string Password, string Phone);
+    public record PatientSignUpRequest(string Name, string Email, string Password, string Phone, int? HospitalId = null);
     public record PatientLoginRequest(string Email, string Password);
     public record BookAppointmentRequest(int DoctorId, int PatientId, string PatientName, DateTime Date, string? Notes);
 }

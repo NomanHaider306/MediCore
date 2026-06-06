@@ -8,6 +8,8 @@ import { DollarSign, TrendingUp, CalendarDays, BarChart3, Receipt } from 'lucide
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import { formatDate } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { adminHospitalParams } from '../../lib/adminHospital.js'
+import { useAuth } from '../../hooks/useAuth.js'
 
 const PIE_COLORS = ['#0EA5E9', '#14B8A6', '#8B5CF6', '#F59E0B', '#EF4444', '#10B981']
 
@@ -41,9 +43,10 @@ export default function RevenueReport() {
     setLoading(true)
     setError(false)
     try {
+      const params = adminHospitalParams()
       const [analyticsRes, revenueRes] = await Promise.all([
-        api.get('/api/admin/analytics'),
-        api.get('/api/admin/revenue'),
+        api.get('/api/admin/analytics', { params }),
+        api.get('/api/admin/revenue', { params }),
       ])
       setAnalytics(analyticsRes.data)
       setRecords(revenueRes.data)
@@ -96,7 +99,10 @@ export default function RevenueReport() {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Revenue Intelligence" subtitle="Analytics dashboard and transaction history" />
+        <PageHeader
+          title="Revenue Intelligence"
+          subtitle={user?.hospitalName ? `${user.hospitalName} — hospital revenue only` : 'Analytics dashboard and transaction history'}
+        />
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} active paragraph={{ rows: 2 }} />)}
         </div>
@@ -111,7 +117,10 @@ export default function RevenueReport() {
   if (error) {
     return (
       <div>
-        <PageHeader title="Revenue Intelligence" subtitle="Analytics dashboard and transaction history" />
+        <PageHeader
+          title="Revenue Intelligence"
+          subtitle={user?.hospitalName ? `${user.hospitalName} — hospital revenue only` : 'Analytics dashboard and transaction history'}
+        />
         <Alert
           type="error"
           message="Failed to load revenue analytics"

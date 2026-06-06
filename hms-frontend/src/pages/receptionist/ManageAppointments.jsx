@@ -6,6 +6,7 @@ import Badge from '../../components/ui/Badge.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { formatDateTime, formatCurrency } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { getSessionHospitalId, sessionHospitalParams } from '../../lib/adminHospital.js'
 import dayjs from 'dayjs'
 
 const STATUS_OPTIONS = ['Pending', 'Confirmed', 'Completed', 'Cancelled']
@@ -29,9 +30,10 @@ export default function ManageAppointments() {
   async function fetchAll() {
     setLoading(true)
     try {
+      const params = sessionHospitalParams()
       const [apptRes, docRes] = await Promise.allSettled([
-        api.get('/api/receptionist/appointments'),
-        api.get('/api/receptionist/doctors'),
+        api.get('/api/receptionist/appointments', { params }),
+        api.get('/api/receptionist/doctors', { params }),
       ])
       if (apptRes.status === 'fulfilled') setAppts(apptRes.value.data)
       if (docRes.status === 'fulfilled') setDoctors(docRes.value.data)
@@ -55,12 +57,15 @@ export default function ManageAppointments() {
     setSubmitting(true)
     try {
       // fee is automatically fetched by the backend from doctor — only send required fields
+      const hospitalId = getSessionHospitalId()
+      if (!hospitalId) { message.error('Hospital not found. Please log in again.'); return }
       await api.post('/api/receptionist/appointment', {
         doctorId:    values.doctorId,
         patientId:   0,
         patientName: values.patientName,
         date:        values.date?.toISOString(),
         notes:       values.notes || null,
+        hospitalId,
       })
       message.success('Appointment created')
       form.resetFields()

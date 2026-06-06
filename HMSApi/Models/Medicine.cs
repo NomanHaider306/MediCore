@@ -7,8 +7,10 @@ namespace HMSApi.Models
         private int quantity;
         private decimal price;
         private DateTime expiryDate;
+        private int hospitalId;
 
         public void setMedicineId(int id) { medicineId = id; }
+        public void setHospitalId(int id) { hospitalId = id; }
         public void setName(string n) { name = n; }
         public void setQuantity(int q) { quantity = q; }
         public void setPrice(decimal p) { price = p; }
@@ -19,5 +21,6 @@ namespace HMSApi.Models
         public int getQuantity() => quantity;
         public decimal getPrice() => price;
         public DateTime getExpiryDate() => expiryDate;
+        public int getHospitalId() => hospitalId;
     }
 }

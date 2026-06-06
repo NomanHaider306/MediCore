@@ -31,7 +31,8 @@ namespace HMSApi.Controllers
                 name        = doc.getName(),
                 email       = doc.getEmail(),
                 specialty   = doc.getSpecialty(),
-                timings     = doc.getAvailability()
+                timings     = doc.getAvailability(),
+                hospitalId  = doc.getHospitalId()
             });
         }
 

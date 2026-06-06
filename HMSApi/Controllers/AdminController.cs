@@ -16,15 +16,24 @@ namespace HMSApi.Controllers
         public IActionResult Login([FromBody] AdminLoginRequest req)
         {
             var admin = _service.Login(req.Name, req.Password);
-            if (admin == null) return Unauthorized(new { message = "Invalid admin credentials" });
-            return Ok(new { adminId = admin.getAdminId(), name = admin.getName() });
+            if (admin == null)
+                return Unauthorized(new { message = "Invalid credentials or no hospital assigned to this admin." });
+            return Ok(new
+            {
+                adminId      = admin.getAdminId(),
+                name         = admin.getName(),
+                hospitalId   = admin.getHospitalId(),
+                hospitalName = admin.getHospitalName(),
+                role         = "admin"
+            });
         }
 
         // ── Doctors ──────────────────────────────────────────────
         // GET /api/admin/doctors
         [HttpGet("doctors")]
-        public IActionResult GetDoctors() =>
-            Ok(_service.GetAllDoctors().Select(d => new
+        public IActionResult GetDoctors([FromQuery] int? hospitalId) =>
+            Ok((hospitalId.HasValue ? _service.GetDoctorsByHospital(hospitalId.Value) : _service.GetAllDoctors())
+            .Select(d => new
             {
                 doctorId        = d.getDocId(),
                 name            = d.getName(),
@@ -38,6 +47,8 @@ namespace HMSApi.Controllers
         [HttpPost("doctor")]
         public IActionResult AddDoctor([FromBody] AddDoctorRequest req)
         {
+            if (req.HospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
             var d = new Doctor();
             d.setName(req.Name);
             d.setEmail(req.Email);
@@ -45,6 +56,7 @@ namespace HMSApi.Controllers
             d.setSpecialty(req.Specialty);
             d.setAvailability(req.Timings);
             d.setConsultationFee(req.ConsultationFee);
+            d.setHospitalId(req.HospitalId);
             bool ok = _service.AddDoctor(d);
             return ok ? Ok(new { message = "Doctor added" }) : BadRequest(new { message = "Failed to add doctor" });
         }
@@ -60,8 +72,9 @@ namespace HMSApi.Controllers
         // ── Pharmacists ──────────────────────────────────────────
         // GET /api/admin/pharmacists
         [HttpGet("pharmacists")]
-        public IActionResult GetPharmacists() =>
-            Ok(_service.GetAllPharmacists().Select(p => new
+        public IActionResult GetPharmacists([FromQuery] int? hospitalId) =>
+            Ok((hospitalId.HasValue ? _service.GetPharmacistsByHospital(hospitalId.Value) : _service.GetAllPharmacists())
+            .Select(p => new
             {
                 pharmacistId = p.getPharmacistId(),
                 name         = p.getName(),
@@ -72,10 +85,13 @@ namespace HMSApi.Controllers
         [HttpPost("pharmacist")]
         public IActionResult AddPharmacist([FromBody] AddStaffRequest req)
         {
+            if (req.HospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
             var p = new Pharmacist();
             p.setName(req.Name);
             p.setEmail(req.Email);
             p.setPassword(req.Password);
+            p.setHospitalId(req.HospitalId);
             bool ok = _service.AddPharmacist(p);
             return ok ? Ok(new { message = "Pharmacist added" }) : BadRequest(new { message = "Failed" });
         }
@@ -91,8 +107,9 @@ namespace HMSApi.Controllers
         // ── Receptionists ────────────────────────────────────────
         // GET /api/admin/receptionists
         [HttpGet("receptionists")]
-        public IActionResult GetReceptionists() =>
-            Ok(_service.GetAllReceptionists().Select(r => new
+        public IActionResult GetReceptionists([FromQuery] int? hospitalId) =>
+            Ok((hospitalId.HasValue ? _service.GetReceptionistsByHospital(hospitalId.Value) : _service.GetAllReceptionists())
+            .Select(r => new
             {
                 receptionistId = r.getReceptionistId(),
                 name           = r.getName(),
@@ -103,10 +120,13 @@ namespace HMSApi.Controllers
         [HttpPost("receptionist")]
         public IActionResult AddReceptionist([FromBody] AddStaffRequest req)
         {
+            if (req.HospitalId <= 0)
+                return BadRequest(new { message = "HospitalId is required" });
             var rec = new Receptionist();
             rec.setName(req.Name);
             rec.setEmail(req.Email);
             rec.setPassword(req.Password);
+            rec.setHospitalId(req.HospitalId);
             bool ok = _service.AddReceptionist(rec);
             return ok ? Ok(new { message = "Receptionist added" }) : BadRequest(new { message = "Failed" });
         }
@@ -122,18 +142,29 @@ namespace HMSApi.Controllers
         // ── Revenue ───────────────────────────────────────────────
         // GET /api/admin/revenue
         [HttpGet("revenue")]
-        public IActionResult GetRevenue() => Ok(_service.GetRevenueReport());
+        public IActionResult GetRevenue([FromQuery] int? hospitalId) =>
+            Ok(_service.GetRevenueReport(hospitalId));
+
+        // GET /api/admin/appointments?hospitalId=
+        [HttpGet("appointments")]
+        public IActionResult GetAppointments([FromQuery] int hospitalId) =>
+            Ok(_service.GetAppointmentsByHospital(hospitalId));
+
+        // GET /api/admin/staff-count?hospitalId=
+        [HttpGet("staff-count")]
+        public IActionResult GetStaffCount([FromQuery] int hospitalId) =>
+            Ok(new { count = _service.GetStaffCountByHospital(hospitalId) });
 
         // GET /api/admin/analytics
         [HttpGet("analytics")]
-        public IActionResult GetAnalytics()
+        public IActionResult GetAnalytics([FromQuery] int? hospitalId)
         {
-            var data = _service.GetRevenueAnalytics();
+            var data = _service.GetRevenueAnalytics(hospitalId);
             return Ok(data);
         }
     }
 
     public record AdminLoginRequest(string Name, string Password);
-    public record AddDoctorRequest(string Name, string Email, string Password, string Specialty, string Timings, decimal ConsultationFee = 100.00m);
-    public record AddStaffRequest(string Name, string Email, string Password);
+    public record AddDoctorRequest(string Name, string Email, string Password, string Specialty, string Timings, int HospitalId, decimal ConsultationFee = 100.00m);
+    public record AddStaffRequest(string Name, string Email, string Password, int HospitalId);
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, Clock, Stethoscope, CheckCircle, ChevronRight, AlertCircle, DollarSign } from 'lucide-react'
+import { Calendar, Clock, Stethoscope, CheckCircle, ChevronRight, AlertCircle, DollarSign, Building2, MapPin } from 'lucide-react'
 import { message, Spin, Alert } from 'antd'
 import { Mail } from 'lucide-react'
 import PageHeader from '../../components/ui/PageHeader'
@@ -25,21 +25,22 @@ const ALL_SLOTS = generateTimeSlots()
 
 function StepBar({ step }) {
   const steps = [
+    { label: 'Hospital',      icon: Building2 },
     { label: 'Choose Doctor', icon: Stethoscope },
     { label: 'Pick Date',     icon: Calendar },
     { label: 'Select Time',   icon: Clock },
     { label: 'Confirm',       icon: CheckCircle },
   ]
   return (
-    <div className="flex items-center gap-0 mb-8">
+    <div className="flex items-center gap-0 mb-8 overflow-x-auto pb-1">
       {steps.map((s, i) => {
         const Icon = s.icon
         const active    = i === step
         const completed = i < step
         return (
-          <div key={i} className="flex items-center flex-1 last:flex-none">
-            <div className="flex flex-col items-center gap-1 min-w-[60px]">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all
+          <div key={i} className="flex items-center flex-1 last:flex-none min-w-0">
+            <div className="flex flex-col items-center gap-1 min-w-[52px]">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all flex-shrink-0
                 ${completed ? 'bg-primary-600 text-white' : active ? 'bg-primary-50 border-2 border-primary-600 text-primary-600' : 'bg-slate-100 text-slate-400'}`}>
                 {completed ? <CheckCircle size={18} /> : <Icon size={18} />}
               </div>
@@ -49,7 +50,7 @@ function StepBar({ step }) {
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div className={`flex-1 h-0.5 mx-1 mb-4 ${completed ? 'bg-primary-400' : 'bg-slate-200'}`} />
+              <div className={`flex-1 h-0.5 mx-1 mb-4 min-w-[12px] ${completed ? 'bg-primary-400' : 'bg-slate-200'}`} />
             )}
           </div>
         )
@@ -58,19 +59,94 @@ function StepBar({ step }) {
   )
 }
 
-// ─── Step 0 — Choose Doctor ─────────────────────────────────────────────────
+// ─── Step 0 — Choose Hospital ───────────────────────────────────────────────
 
-function StepDoctor({ selected, onSelect }) {
+function StepHospital({ selected, onSelect }) {
+  const [hospitals, setHospitals] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    api.get('/api/hospitals')
+      .then(r => setHospitals(r.data))
+      .catch(() => message.error('Failed to load hospitals'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const filtered = hospitals.filter(h =>
+    h.name.toLowerCase().includes(search.toLowerCase()) ||
+    (h.city ?? '').toLowerCase().includes(search.toLowerCase())
+  )
+
+  if (loading) return <div className="flex justify-center py-16"><Spin size="large" /></div>
+
+  return (
+    <div>
+      <input
+        placeholder="Search by hospital name or city…"
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+        className="input mb-5 w-full"
+      />
+      <div className="grid sm:grid-cols-2 gap-3">
+        {filtered.map(h => (
+          <button
+            key={h.hospitalId}
+            onClick={() => onSelect(h)}
+            className={`text-left p-4 rounded-xl border-2 transition-all hover:shadow-md
+              ${selected?.hospitalId === h.hospitalId
+                ? 'border-primary-600 bg-primary-50'
+                : 'border-slate-200 bg-white hover:border-primary-300'}`}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-teal-500 flex items-center justify-center text-white flex-shrink-0">
+                <Building2 size={20} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-slate-800 truncate">{h.name}</p>
+                <p className="text-xs text-primary-600 font-medium">{h.hospitalType}</p>
+                {(h.city || h.address) && (
+                  <p className="text-xs text-slate-500 mt-1 flex items-center gap-1 truncate">
+                    <MapPin size={11} className="flex-shrink-0" />
+                    {[h.city, h.address].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+              <div className="text-right flex-shrink-0">
+                <span className="text-sm font-bold text-slate-700">{h.doctorCount ?? 0}</span>
+                <p className="text-xs text-slate-400">doctors</p>
+              </div>
+            </div>
+            {selected?.hospitalId === h.hospitalId && (
+              <div className="mt-2 flex items-center gap-1 text-primary-600 text-xs font-semibold">
+                <CheckCircle size={13} /> Selected
+              </div>
+            )}
+          </button>
+        ))}
+        {filtered.length === 0 && (
+          <div className="col-span-2 text-center py-10 text-slate-400">No hospitals match your search.</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ─── Step 1 — Choose Doctor ─────────────────────────────────────────────────
+
+function StepDoctor({ hospitalId, hospitalName, selected, onSelect }) {
   const [doctors, setDoctors] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    api.get('/api/patient/doctors')
+    if (!hospitalId) return
+    setLoading(true)
+    api.get('/api/patient/doctors', { params: { hospitalId } })
       .then(r => setDoctors(r.data))
       .catch(() => message.error('Failed to load doctors'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [hospitalId])
 
   const filtered = doctors.filter(d =>
     d.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -79,8 +155,21 @@ function StepDoctor({ selected, onSelect }) {
 
   if (loading) return <div className="flex justify-center py-16"><Spin size="large" /></div>
 
+  if (doctors.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <Stethoscope size={40} className="mx-auto text-slate-300 mb-3" />
+        <p className="font-semibold text-slate-600">No doctors available at {hospitalName}</p>
+        <p className="text-sm text-slate-400 mt-1">Please go back and choose a different hospital.</p>
+      </div>
+    )
+  }
+
   return (
     <div>
+      <p className="text-sm text-slate-500 mb-4">
+        Doctors at <span className="font-semibold text-slate-700">{hospitalName}</span>
+      </p>
       <input
         placeholder="Search by name or specialty…"
         value={search}
@@ -126,20 +215,18 @@ function StepDoctor({ selected, onSelect }) {
   )
 }
 
-// ─── Step 1 — Pick Date ─────────────────────────────────────────────────────
+// ─── Step 2 — Pick Date ─────────────────────────────────────────────────────
 
 function StepDate({ date, onSelect }) {
-  // Build next 14 days (skip Sundays as a sample rule)
   const today = new Date()
   const days = []
   for (let i = 1; i <= 21; i++) {
     const d = new Date(today)
     d.setDate(today.getDate() + i)
-    if (d.getDay() !== 0) days.push(d)   // skip Sundays
+    if (d.getDay() !== 0) days.push(d)
     if (days.length === 14) break
   }
 
-  const fmt = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   const iso = d => d.toISOString().split('T')[0]
 
   return (
@@ -167,7 +254,7 @@ function StepDate({ date, onSelect }) {
   )
 }
 
-// ─── Step 2 — Select Time ───────────────────────────────────────────────────
+// ─── Step 3 — Select Time ───────────────────────────────────────────────────
 
 function StepTime({ doctorId, date, time, onSelect }) {
   const [bookedSlots, setBookedSlots] = useState([])
@@ -233,12 +320,20 @@ function StepTime({ doctorId, date, time, onSelect }) {
   )
 }
 
-// ─── Step 3 — Confirm ───────────────────────────────────────────────────────
+// ─── Step 4 — Confirm ───────────────────────────────────────────────────────
 
-function StepConfirm({ doctor, date, time, notes, onNotesChange, onSubmit, loading }) {
+function StepConfirm({ hospital, doctor, date, time, notes, onNotesChange, onSubmit, loading }) {
   return (
     <div className="max-w-md mx-auto">
       <div className="bg-gradient-to-br from-primary-50 to-teal-50 border border-primary-100 rounded-2xl p-5 mb-5 space-y-3">
+        <div className="flex items-center gap-2 pb-2 border-b border-primary-100">
+          <Building2 size={16} className="text-primary-600" />
+          <div>
+            <p className="text-xs text-slate-500 uppercase tracking-wide">Hospital</p>
+            <p className="font-semibold text-slate-800">{hospital.name}</p>
+            {hospital.city && <p className="text-xs text-slate-500">{hospital.city}</p>}
+          </div>
+        </div>
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-500 to-teal-500 flex items-center justify-center text-white font-bold">
             {doctor.name.split(' ').map(w => w[0]).slice(0, 2).join('')}
@@ -297,13 +392,21 @@ export default function BookAppointment() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const [step,     setStep]     = useState(0)
-  const [doctor,   setDoctor]   = useState(null)
-  const [date,     setDate]     = useState('')
-  const [time,     setTime]     = useState('')
-  const [notes,    setNotes]    = useState('')
-  const [loading,  setLoading]  = useState(false)
-  const [booked,   setBooked]   = useState(false)
+  const [step,      setStep]      = useState(0)
+  const [hospital,  setHospital]  = useState(null)
+  const [doctor,    setDoctor]    = useState(null)
+  const [date,      setDate]      = useState('')
+  const [time,      setTime]      = useState('')
+  const [notes,     setNotes]     = useState('')
+  const [loading,   setLoading]   = useState(false)
+  const [booked,    setBooked]    = useState(false)
+
+  function handleSelectHospital(h) {
+    setHospital(h)
+    setDoctor(null)
+    setDate('')
+    setTime('')
+  }
 
   function handleSelectDoctor(d) {
     setDoctor(d)
@@ -317,6 +420,7 @@ export default function BookAppointment() {
   }
 
   const canAdvance = [
+    !!hospital,
     !!doctor,
     !!date,
     !!time,
@@ -345,6 +449,7 @@ export default function BookAppointment() {
   }
 
   const titles = [
+    'Choose a Hospital',
     'Choose a Doctor',
     'Pick an Appointment Date',
     'Select an Available Time',
@@ -355,7 +460,7 @@ export default function BookAppointment() {
     <div className="max-w-3xl mx-auto">
       <PageHeader
         title="Book Appointment"
-        subtitle="Follow the steps below to schedule your consultation"
+        subtitle="Select a hospital, then choose your doctor and preferred time"
       />
 
       <div className="bg-white rounded-2xl shadow-card border border-border p-6">
@@ -363,10 +468,18 @@ export default function BookAppointment() {
 
         <h2 className="text-lg font-bold text-slate-800 mb-5">{titles[step]}</h2>
 
-        {step === 0 && <StepDoctor selected={doctor} onSelect={handleSelectDoctor} />}
-        {step === 1 && <StepDate date={date} onSelect={handleSelectDate} />}
-        {step === 2 && <StepTime doctorId={doctor?.doctorId} date={date} time={time} onSelect={setTime} />}
-        {step === 3 && (
+        {step === 0 && <StepHospital selected={hospital} onSelect={handleSelectHospital} />}
+        {step === 1 && (
+          <StepDoctor
+            hospitalId={hospital?.hospitalId}
+            hospitalName={hospital?.name}
+            selected={doctor}
+            onSelect={handleSelectDoctor}
+          />
+        )}
+        {step === 2 && <StepDate date={date} onSelect={handleSelectDate} />}
+        {step === 3 && <StepTime doctorId={doctor?.doctorId} date={date} time={time} onSelect={setTime} />}
+        {step === 4 && (
           <>
             {booked && (
               <Alert
@@ -378,6 +491,7 @@ export default function BookAppointment() {
               />
             )}
             <StepConfirm
+              hospital={hospital}
               doctor={doctor}
               date={date}
               time={time}
@@ -389,8 +503,7 @@ export default function BookAppointment() {
           </>
         )}
 
-        {/* Navigation */}
-        {step < 3 && (
+        {step < 4 && (
           <div className="flex justify-between mt-7 pt-5 border-t border-slate-100">
             <button
               onClick={() => setStep(s => s - 1)}
@@ -408,10 +521,10 @@ export default function BookAppointment() {
             </button>
           </div>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <div className="flex mt-5 pt-5 border-t border-slate-100">
             <button
-              onClick={() => setStep(2)}
+              onClick={() => setStep(3)}
               className="px-5 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-all"
             >
               Back

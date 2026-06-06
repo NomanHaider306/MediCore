@@ -5,6 +5,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { formatDateTime } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { sessionHospitalParams } from '../../lib/adminHospital.js'
 
 export default function PatientHistory() {
   const [history, setHistory] = useState([])
@@ -13,7 +14,7 @@ export default function PatientHistory() {
   const [search, setSearch]     = useState('')
 
   useEffect(() => {
-    api.get('/api/receptionist/history')
+    api.get('/api/receptionist/history', { params: sessionHospitalParams() })
       .then(({ data }) => { setHistory(data); setFiltered(data) })
       .catch(() => message.error('Failed to load history'))
       .finally(() => setLoading(false))

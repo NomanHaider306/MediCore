@@ -5,6 +5,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import { formatCurrency } from '../../lib/utils.js'
 import api from '../../services/api.js'
+import { sessionHospitalParams } from '../../lib/adminHospital.js'
 
 const FILTER_OPTIONS = [
   { label: 'Next 30 days', value: 30 },
@@ -45,9 +46,10 @@ export default function ExpiryAlerts() {
   async function fetchAlerts(daysFilter) {
     setLoading(true)
     try {
-      const params = daysFilter === 'expired'
-        ? { expiredOnly: true }
-        : { days: daysFilter }
+      const params = {
+        ...sessionHospitalParams(),
+        ...(daysFilter === 'expired' ? { expiredOnly: true } : { days: daysFilter }),
+      }
       const { data } = await api.get('/api/pharmacist/expiry-alerts', { params })
       setAlerts(data)
     } catch {
@@ -59,7 +61,7 @@ export default function ExpiryAlerts() {
 
   async function handleRemove(id) {
     try {
-      await api.delete(`/api/pharmacist/medicine/${id}`)
+      await api.delete(`/api/pharmacist/medicine/${id}`, { params: sessionHospitalParams() })
       message.success('Medicine removed')
       fetchAlerts(filter)
     } catch {

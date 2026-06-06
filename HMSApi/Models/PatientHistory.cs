@@ -8,8 +8,10 @@ namespace HMSApi.Models
         private DateTime date;
         private string diagnosis = string.Empty;
         private string prescription = string.Empty;
+        private int hospitalId;
 
         public void setHistoryId(int id) { historyId = id; }
+        public void setHospitalId(int id) { hospitalId = id; }
         public void setPatientId(int id) { patientId = id; }
         public void setDoctorId(int id) { doctorId = id; }
         public void setDate(DateTime d) { date = d; }
@@ -22,5 +24,6 @@ namespace HMSApi.Models
         public DateTime getDate() => date;
         public string getDiagnosis() => diagnosis;
         public string getPrescription() => prescription;
+        public int getHospitalId() => hospitalId;
     }
 }
