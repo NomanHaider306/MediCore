@@ -1,0 +1,6 @@
+**/.git
+**/obj
+**/bin
+**/*.user
+**/*.suo
+**/node_modules
